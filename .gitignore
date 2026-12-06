@@ -1,0 +1,8 @@
+# Privacy & Local-First Protection
+# Never push personal rule specs, trade logs, or JSON backups to public GitHub repos
+PLAYBOOK_RULES.md
+trading_playbook_rule_engine_specification*.md
+tdt-backup-*.json
+*.backup.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,18 @@
+{
+  "name": "Trading Discipline & Mindset Trainer",
+  "short_name": "Discipline Trainer",
+  "description": "交易策略、心理與出入價紀律訓練器 — 100% Local-First",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

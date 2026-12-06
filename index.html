@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Trading Discipline & Mindset Trainer — 交易策略、心理與出入價紀律訓練器</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>Trading Discipline & Mindset Trainer</h1>
+      <div class="sub">
+        <span>交易策略、心理與出入價紀律訓練器</span>
+        <span class="privacy-pill">100% Local-First · 零外部伺服器</span>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="mode-switch" role="group" aria-label="模式切換">
+        <button id="btnModeLive" class="mode-btn active live" type="button">實戰紀錄 (Live)</button>
+        <button id="btnModeReplay" class="mode-btn" type="button">歷史盲測 (Replay)</button>
+      </div>
+      <button id="btnExportJSON" class="btn btn-dark" type="button">一鍵匯出 JSON</button>
+      <button id="btnImportJSON" class="btn btn-dark" type="button">匯入還原</button>
+      <input id="fileImportJSON" type="file" accept=".json" style="display:none" />
+      <button id="btnOpenSettings" class="btn btn-dark" type="button">風控參數</button>
+    </div>
+  </header>
+
+  <!-- Active Mode Isolation Banner -->
+  <div id="modeBanner" class="mode-banner live">
+    <div id="modeBannerText"><strong>現時模式：實戰紀錄 (Live Trade Log)</strong> — 數據完全獨立儲存於本地瀏覽器，與歷史盲測紀錄零混淆。</div>
+    <div id="exposureSummary" class="mono">未保本曝險: 0.00% / 6.0% | 1R = $100.00</div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="checkpoint" type="button">1. 買入前檢查站 & 持倉</button>
+    <button class="tab-btn" data-tab="replay" type="button">2. 歷史逐日盲測 (Replay)</button>
+    <button class="tab-btn" data-tab="audit" type="button">3. 掟彩虹 10 單審計 & 平行時空</button>
+    <button class="tab-btn" data-tab="sop" type="button">4. 每日 SOP・伺機而發・31 項防呆</button>
+    <button class="tab-btn" data-tab="placeholders" type="button">5. 預留分拆模組介面</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: Pre-Trade Checkpoint & Active Positions -->
+    <section id="tab-checkpoint" class="tab-panel active">
+      <!-- AI / TradingView Alert Quick Parser -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">AI / TradingView Alert 快速解析填表（支援 JSON 或廣東話口語）</h2>
+          <span class="badge badge-slate">本地規則引擎 / 選配 Gemini API</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="aiInputText" type="text" style="flex:1; min-width:240px;" placeholder="例：NVDA 好倉 PB-01 入場 120 止損 115 目標 138 綠燈 順勢整理區首次回踩" />
+          <button id="btnParseLocal" class="btn btn-primary" type="button">本地解析填入</button>
+          <button id="btnParseGemini" class="btn" type="button">Gemini AI 解析</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Left: Mandatory Pre-Trade Checkpoint Form -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">買入前「強制檢查站」(Mandatory Checkpoint)</h2>
+            <span id="liveRRBadge" class="badge badge-slate">R:R --</span>
+          </div>
+          <form id="tradeForm" class="form-grid">
+            <div class="field">
+              <label for="fSymbol">標的代號 (Symbol)</label>
+              <input id="fSymbol" type="text" required placeholder="如 NVDA, 0700.HK, SPY" />
+            </div>
+            <div class="field">
+              <label for="fTimeframe">交易週期 (決定最低 R:R)</label>
+              <select id="fTimeframe"></select>
+            </div>
+            <div class="field full">
+              <label for="fPlaybook">Playbook 策略庫 (PB-01 至 PB-14 / IMPULSE)</label>
+              <select id="fPlaybook"></select>
+              <div id="playbookDesc" style="font-size:11px; color:var(--ink-muted); margin-top:2px;"></div>
+            </div>
+            <div class="field">
+              <label for="fDirection">方向 (可依價格自動判斷)</label>
+              <select id="fDirection">
+                <option value="AUTO">自動判斷 (依入場/止損)</option>
+                <option value="LONG">好倉 (LONG)</option>
+                <option value="SHORT">淡倉 (SHORT)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fOrderType">落單類型 (按策略自動建議)</label>
+              <select id="fOrderType"></select>
+            </div>
+            <div class="field">
+              <label for="fHTF">HTF 宏觀週期座標 (Weinstein/Wyckoff/EW)</label>
+              <select id="fHTF"></select>
+            </div>
+            <div class="field">
+              <label for="fElder">Elder 脈衝系統顏色 (R-08)</label>
+              <select id="fElder"></select>
+            </div>
+            <div class="field">
+              <label for="fEntry">入場價 (Entry)</label>
+              <input id="fEntry" type="number" step="any" required placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="fStop">止損價 (Hard Stop)</label>
+              <input id="fStop" type="number" step="any" required placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="fTarget">原定目標價 (Target)</label>
+              <input id="fTarget" type="number" step="any" required placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="fRiskR">預計風險 (倍數 R，未保本上限 ≤ 1.0R)</label>
+              <input id="fRiskR" type="number" step="0.1" min="0.1" max="2.0" value="1.0" required />
+            </div>
+            <div class="field">
+              <label for="fMultiplier">合約乘數 / 匯率 / 預估成本 (V2.0 精算)</label>
+              <div style="display:flex; gap:4px;">
+                <input id="fMultiplier" type="number" step="any" value="1" title="Value per Price Unit" style="width:33%;" />
+                <input id="fFxRate" type="number" step="any" value="1" title="FX Rate" style="width:33%;" />
+                <input id="fEstCosts" type="number" step="any" value="0" title="Est. Round-Trip Costs" style="width:34%;" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="fScaling">建倉方式 (一注過落 vs 分批試探)</label>
+              <select id="fScaling"></select>
+            </div>
+            <div class="field">
+              <label for="fEmotion">入市前情緒快照 (R-01)</label>
+              <select id="fEmotion"></select>
+            </div>
+            <div class="field full">
+              <label for="fReason">開倉初心理由（賣出前「初心回顧鎖」將強制彈出此段文字）</label>
+              <textarea id="fReason" rows="2" required placeholder="寫明結構依據、失效條件與目標邏輯..."></textarea>
+            </div>
+
+            <!-- Override Reason Box (Shown only when Red Blockers exist) -->
+            <div id="overrideBox" class="field full" style="display:none; background:var(--red-bg); padding:10px; border-radius:4px; border:1px solid #fecaca;">
+              <label for="fOverrideReason" style="color:#991b1b;">⚠️ 觸發硬性警告！如執意覆寫送單，必須輸入覆寫原因（將強制計入紀律犯錯）</label>
+              <input id="fOverrideReason" type="text" placeholder="輸入覆寫理由..." />
+            </div>
+
+            <div class="field full" style="flex-direction:row; gap:8px; margin-top:4px;">
+              <button id="btnSubmitTrade" class="btn btn-primary" type="submit" style="flex:1;">通過檢查站並開倉</button>
+              <button id="btnForceOverride" class="btn btn-danger" type="button" style="display:none;">強制覆寫送單 (計入違規)</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right: Live Guardrail Evaluation & Position Sizing -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">即時風控與 31 項 AI 防呆診斷</h2>
+              <span id="guardrailStatus" class="badge badge-slate">待輸入價格</span>
+            </div>
+            <div id="sizingSummary" class="grid-2" style="margin-bottom:12px;"></div>
+            <div id="guardrailAlerts"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">現有持倉 (Active Positions)</h2>
+              <span id="openCountBadge" class="badge badge-slate">0 筆持倉</span>
+            </div>
+            <div id="openPositionsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Historical Walk-Forward Replay -->
+    <section id="tab-replay" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">歷史逐日／逐根 K 線盲測訓練 (Historical Walk-Forward Replay)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="replayDatasetSelect"></select>
+            <button id="btnReplayReset" class="btn btn-sm" type="button">重設起點 (防偷睇)</button>
+            <button id="btnReplayNext" class="btn btn-primary" type="button">▶ 推進一日 / 下一根 K 線</button>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="replayCanvas"></canvas>
+        </div>
+
+        <div id="replayBarInfo" class="grid-4" style="margin-top:12px;"></div>
+        <div id="replayRevealLog" style="margin-top:12px;"></div>
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button id="btnReplayQuickOrder" class="btn btn-success" type="button">以當前 K 線收盤價填入檢查站開倉</button>
+          <button id="btnToggleOHLCVImport" class="btn" type="button">匯入自訂 OHLCV (CSV/JSON)</button>
+        </div>
+
+        <div id="ohlcvImportBox" style="display:none; margin-top:12px; background:var(--surface-alt); padding:12px; border-radius:4px;">
+          <div class="form-grid">
+            <div class="field">
+              <label for="customDatasetName">數據集名稱 / 標的代號</label>
+              <input id="customDatasetName" type="text" placeholder="如 AAPL_2024" />
+            </div>
+            <div class="field full">
+              <label for="customOHLCVText">貼上 CSV (date,open,high,low,close,volume) 或 JSON 陣列（亦預留本地行情腳本接入）</label>
+              <textarea id="customOHLCVText" rows="4" placeholder="date,open,high,low,close,volume&#10;2024-01-02,100,103,99,102,1500000"></textarea>
+            </div>
+          </div>
+          <button id="btnSaveCustomOHLCV" class="btn btn-primary" style="margin-top:8px;" type="button">載入數據集並開始盲測</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Rainbow 10-Trade Audit & Parallel Universe -->
+    <section id="tab-audit" class="tab-panel">
+      <div id="auditKpis" class="grid-4" style="margin-bottom:16px;"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">「掟彩虹」10 單一局審計面板 (含 R-18 降級鎖檢核)</h2>
+          </div>
+          <div id="rainbowBatchesTable" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Playbook 1–5 分制與期望值統計 (Take Action #2)</h2>
+          </div>
+          <div id="playbookStatsTable" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">十大犯錯歸因分佈 (E-01 至 E-10 — 正 R 違規亦剛性計入)</h2>
+        </div>
+        <div id="errorDistContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">已平倉紀錄 & 平行時空追蹤 (1h / 1d / 7d)</h2>
+          <button id="btnBatchQuoteUpdate" class="btn btn-sm" type="button">匯入行情 JSON 更新 1h/1d/7d</button>
+        </div>
+        <div id="closedTradesTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Daily SOP, 7-Item Scoring, Weekly Journal & 31 Guardrails -->
+    <section id="tab-sop" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">每日開市前 SOP (6 項強制勾選) & 心態基線 (R-12)</h2>
+            <span id="sopDateBadge" class="badge badge-slate"></span>
+          </div>
+          <div id="preMarketSopList"></div>
+          <div class="field" style="margin-top:12px;">
+            <label for="sopMindsetScore">今日開市前心態評分 (1–10 分；低於 5 分觸發 R-12 24 小時冷靜凍結鎖)</label>
+            <input id="sopMindsetScore" type="number" min="1" max="10" value="7" />
+          </div>
+          <div id="r12StatusBox" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">收市後自省 (4 項) & 「伺機而發」7 項評分 (0–7 分)</h2>
+            <span id="oppScoreBadge" class="badge badge-green">0 / 7</span>
+          </div>
+          <div id="postMarketList"></div>
+          <h3 style="font-size:12px; margin:12px 0 6px; color:var(--ink-muted);">「伺機而發」7 項標準打卡</h3>
+          <div id="opp7List"></div>
+          <button id="btnSaveSOP" class="btn btn-primary" style="margin-top:12px;" type="button">儲存今日 SOP 與評分</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">每週心理周記 (Weekly Mindset Journal)</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="wjWeekId">週次 (如 2026-W49)</label>
+            <input id="wjWeekId" type="text" />
+          </div>
+          <div class="field">
+            <label for="wjGoal">本週紀律目標</label>
+            <input id="wjGoal" type="text" placeholder="如：零 IMPULSE 交易、嚴守 1:3 R:R" />
+          </div>
+          <div class="field full">
+            <label for="wjIrrational">週末強制回答：本週情緒有沒有導致一些不理性的行為？</label>
+            <textarea id="wjIrrational" rows="2" placeholder="誠實自白（僅存於本地瀏覽器，絕不上傳）..."></textarea>
+          </div>
+        </div>
+        <button id="btnSaveWeekly" class="btn btn-primary" style="margin-top:10px;" type="button">儲存本週周記</button>
+        <div id="weeklyJournalList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">全系統 31 項 AI 防呆警告規則矩陣 (R-01 至 R-31)</h2>
+          <span class="badge badge-slate">硬性鎖死 vs 軟警告</span>
+        </div>
+        <div id="guardrailsMatrixTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Reserved Standalone Module Placeholders -->
+    <section id="tab-placeholders" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">預留分拆獨立模組介面 (Architecture Placeholders — 第十一部分)</h2>
+          <span class="badge badge-slate">輕量核心隔離設計</span>
+        </div>
+        <p style="font-size:13px; color:var(--ink-muted); margin-top:0;">
+          為保持本訓練器輕量、零延遲且專注於策略執行與紀律，以下重型全市場運算及外部財富管理模組已預留獨立接口與分頁占位，不塞入核心執行引擎：
+        </p>
+        <div class="grid-2">
+          <div class="placeholder-card">
+            <div class="placeholder-tag">[Placeholder] 模組 A</div>
+            <h3 style="margin:6px 0;">多因子選股器引擎 (Multi-Factor Screener)</h3>
+            <p style="font-size:12px; color:var(--ink-muted);">預留接口：30W SMA 斜率、相對強弱 (RS) 排名、RVOL > 200%、盤前跳空 Gap %、商品選擇指數 (CSI) 篩選器。支援匯出 Stock-in-Play 清單至本訓練器。</p>
+          </div>
+          <div class="placeholder-card">
+            <div class="placeholder-tag">[Placeholder] 模組 B</div>
+            <h3 style="margin:6px 0;">跨資產波幅與動態止損矩陣 (ATR / SD Matrix)</h3>
+            <p style="font-size:12px; color:var(--ink-muted);">預留接口：ATR(14) 百分位、2.5–4.0 SD 保力加通道極值偵測、Elder SafeZone 止損係數與跨資產相關性熱力圖。</p>
+          </div>
+          <div class="placeholder-card">
+            <div class="placeholder-tag">[Placeholder] 模組 C</div>
+            <h3 style="margin:6px 0;">期權與衍生工具計算器 (PB-15 至 PB-20)</h3>
+            <p style="font-size:12px; color:var(--ink-muted);">預留接口：Greeks 風險對沖、期權單邊買方最低 1:2.5 R:R 檢核、牛熊證 ≥ 1.5× ATR 收回價安全距離計算。</p>
+          </div>
+          <div class="placeholder-card">
+            <div class="placeholder-tag">[Placeholder] 外部系統聯動</div>
+            <h3 style="margin:6px 0;">Wealth Command Centre 財富總部</h3>
+            <p style="font-size:12px; color:var(--ink-muted);">預留接口：僅單向接收 Adjusted 投機倉淨值基準，與家庭長線資產及 HK$800,000 存款保障監測完全物理隔離。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Exit Trade with V2.0 Zero-Friction "初心卡對照提示" -->
+  <div id="exitModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h2 class="card-title">平倉離場復盤（V2.0 無阻力退出原則 · 同步對照初心卡）</h2>
+        <button id="btnCloseExitModal" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <div id="exitIntentCard" class="alert alert-amber" style="margin-bottom:12px;"></div>
+      <form id="exitForm">
+        <input id="exitTradeId" type="hidden" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="exitPrice">實際平倉價 (Exit Price)</label>
+            <input id="exitPrice" type="number" step="any" required />
+          </div>
+          <div class="field">
+            <label for="exitScore">1–5 分結果評分 (Take Action #2)</label>
+            <select id="exitScore"></select>
+          </div>
+          <div class="field full">
+            <label>「好交易」三項全中標準</label>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12px;">
+              <label><input id="goodPlan" type="checkbox" /> 有完整交易計劃</label>
+              <label><input id="goodPatience" type="checkbox" /> 耐心等待最佳入場點</label>
+              <label><input id="goodDiscipline" type="checkbox" /> 嚴守紀律</label>
+            </div>
+          </div>
+          <div class="field full">
+            <label>紀律犯錯歸因 (E-01 至 E-10 — 即使正 R 盈利，違規亦必須勾選！)</label>
+            <div id="exitErrorsList" style="max-height:130px; overflow-y:auto; border:1px solid var(--border); padding:8px; border-radius:4px;"></div>
+          </div>
+          <div class="field full">
+            <label for="exitNotes">離場復盤筆記</label>
+            <textarea id="exitNotes" rows="2" placeholder="記錄執行偏差、市場反應或改進重點..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-primary" type="submit">確認平倉並計入審計</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Risk & Privacy Settings -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h2 class="card-title">風控參數與本地設定 (100% LocalStorage)</h2>
+        <button id="btnCloseSettings" class="btn btn-sm" type="button">✕</button>
+      </div>
+      <form id="settingsForm" class="form-grid">
+        <div class="field">
+          <label for="setEquity">Adjusted 投機倉淨值</label>
+          <input id="setEquity" type="number" step="any" required />
+        </div>
+        <div class="field">
+          <label for="setCurrency">計價貨幣</label>
+          <select id="setCurrency">
+            <option value="USD">USD ($)</option>
+            <option value="HKD">HKD (HK$)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="setRiskPct">單筆最大風險 1R (%) [建議 1%–2%]</label>
+          <input id="setRiskPct" type="number" step="0.1" min="0.1" max="2.0" required />
+        </div>
+        <div class="field">
+          <label for="setMaxExp">總帳戶曝險熔斷線 (%) [預設 6%]</label>
+          <input id="setMaxExp" type="number" step="0.5" min="2" max="10" required />
+        </div>
+        <div class="field">
+          <label for="setMonthlyLoss">本月已實現累計虧損 (%)</label>
+          <input id="setMonthlyLoss" type="number" step="0.1" min="0" max="20" />
+        </div>
+        <div class="field">
+          <label for="setBearDD">基準指數高位回落 (%) [≥20% 減半縮注]</label>
+          <input id="setBearDD" type="number" step="1" min="0" max="80" />
+        </div>
+        <div class="field full">
+          <label for="setGeminiKey">選填：Gemini API Key（僅存於本機瀏覽器，用於 AI 口語解析）</label>
+          <input id="setGeminiKey" type="password" placeholder="留空則完全使用本地離線規則解析" />
+        </div>
+        <div class="field full" style="margin-top:8px;">
+          <button class="btn btn-primary" type="submit">儲存設定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts (works seamlessly on file:// and http://) -->
+  <script src="constants.js"></script>
+  <script src="storage.js"></script>
+  <script src="riskEngine.js"></script>
+  <script src="sampleData.js"></script>
+  <script src="chart.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
