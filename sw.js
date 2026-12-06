@@ -2,7 +2,7 @@
  * Service Worker for 100% Offline PWA Support
  * Caches static app shell only. Never intercepts or transmits user localStorage data.
  */
-const CACHE_NAME = 'tdt-pwa-v3';
+const CACHE_NAME = 'tdt-pwa-v4';
 const ASSETS = [
   './',
   './index.html',

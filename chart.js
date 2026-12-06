@@ -125,11 +125,12 @@ window.TDT.Chart = (function () {
       const bodyH = Math.max(1.5, botY - topY);
       ctx.fillRect(x - candleW / 2, topY, candleW, bodyH);
 
-      // X-axis date ticks
+      // X-axis date/time ticks (supports YYYY-MM-DD and YYYY-MM-DD HH:MM for 4H/1H)
       if (i === 0 || i === slice.length - 1 || i % Math.max(1, Math.floor(slice.length / 5)) === 0) {
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.fillText(b.date.slice(5), x, height - 10);
+        const tickLabel = b.date.length > 10 ? b.date.slice(5, 16) : b.date.slice(5);
+        ctx.fillText(tickLabel, x, height - 10);
       }
     });
 
